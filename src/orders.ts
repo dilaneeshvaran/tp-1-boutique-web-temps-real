@@ -1,11 +1,22 @@
 import { Router } from "express";
 import { db } from "./db";
-import type { User, Product, Order } from "./types";
+import type { User, Product, Order, Status } from "./types";
 
 export const ordersRouter = Router();
 
+const statuses: Status[] = ["preparing", "shipped", "delivered", "cancelled"];
+
+const nextStatus: Partial<Record<Status, Status>> = {
+  preparing: "shipped",
+  shipped: "delivered",
+};
+
 function isPositiveInt(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value > 0;
+}
+
+function isStatus(value: unknown): value is Status {
+  return statuses.includes(value as Status);
 }
 
 ordersRouter.get("/", async (_req, res) => {
@@ -29,8 +40,16 @@ ordersRouter.post("/", async (req, res) => {
   const body: Record<string, unknown> = req.body ?? {};
   const { userId, productId, quantity } = body;
 
-  if (!isPositiveInt(userId) || !isPositiveInt(productId) || !isPositiveInt(quantity)) {
-    res.status(400).json({ error: "userId, productId and quantity must be positive integers" });
+  if (
+    !isPositiveInt(userId) ||
+    !isPositiveInt(productId) ||
+    !isPositiveInt(quantity)
+  ) {
+    res
+      .status(400)
+      .json({
+        error: "userId, productId and quantity must be positive integers",
+      });
     return;
   }
 
@@ -68,4 +87,37 @@ ordersRouter.post("/", async (req, res) => {
   await db.push("/orders", orders);
 
   res.status(201).json(order);
+});
+
+ordersRouter.patch("/:id/status", async (req, res) => {
+  const body: Record<string, unknown> = req.body ?? {};
+  const { status } = body;
+
+  if (!isStatus(status)) {
+    res
+      .status(400)
+      .json({ error: "status must be one of: " + statuses.join(", ") });
+    return;
+  }
+
+  const id = Number(req.params.id);
+  const orders = await db.getObject<Order[]>("/orders");
+  const order = orders.find((o) => o.id === id);
+
+  if (!order) {
+    res.status(404).json({ error: "order not found" });
+    return;
+  }
+
+  if (nextStatus[order.status] !== status) {
+    res
+      .status(409)
+      .json({ error: `can't go from ${order.status} to ${status}` });
+    return;
+  }
+
+  order.status = status;
+  await db.push("/orders", orders);
+
+  res.json(order);
 });
