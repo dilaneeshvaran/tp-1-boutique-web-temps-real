@@ -34,4 +34,24 @@ returns all users.
 
 returns all products with their stock.
 
+### GET /orders
+
+returns all orders (cancelled ones too)
+
+### GET /orders/:id
+
+returns one order
+
+- 200 : the order
+- 404 : order not found
+
+### POST /orders
+
+creates an order, status starts at "preparing". the product stock goes down by "quantity"
+
+- 201 : order created, returns the order
+- 400 : a field is missing or is not positive int
+- 404 : user or product not found
+- 409 : not enough stock
+
 By Dilan EESHVARAN 5IWB
