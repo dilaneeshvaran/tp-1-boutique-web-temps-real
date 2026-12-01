@@ -87,6 +87,8 @@ sse stream, stays open and the server pushes events on it
 
 both streams start with "retry: 5000", so the browser waits 5s before each reconnect
 
+every 15s the server sends ": ping" comment line, so a proxy that cuts idle connections after 30s keep it open
+
 events :
 
 - order-created : new order
