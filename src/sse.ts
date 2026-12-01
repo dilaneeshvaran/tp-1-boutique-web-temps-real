@@ -13,6 +13,8 @@ export function stream(req: Request, res: Response) {
   });
   res.flushHeaders();
 
+  res.write("retry: 5000\n\n");
+
   const orderId = req.params.id ? Number(req.params.id) : undefined;
   const client: Client = { res, orderId };
 

@@ -82,6 +82,8 @@ sse stream of one order, used by tracking page, server only sends the events of 
 
 sse stream, stays open and the server pushes events on it
 
+both streams start with "retry: 5000", so the browser waits 5s before each reconnect
+
 events :
 
 - order-created : new order
