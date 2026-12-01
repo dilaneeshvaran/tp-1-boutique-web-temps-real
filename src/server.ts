@@ -1,6 +1,7 @@
 import express from "express";
 import { db, initDb } from "./db";
 import { stream } from "./sse";
+import { ordersRouter } from "./orders";
 import type { User, Product } from "./types";
 
 const app = express();
@@ -20,6 +21,8 @@ app.get("/products", async (_req, res) => {
   const products = await db.getObject<Product[]>("/products");
   res.json(products);
 });
+
+app.use("/orders", ordersRouter);
 
 initDb().then(() => {
   app.listen(PORT, () => {
