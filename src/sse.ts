@@ -5,6 +5,8 @@ type Client = { res: Response; orderId?: number };
 
 const clients = new Set<Client>();
 
+const HEARTBEAT_DELAY = 15000;
+
 export function stream(req: Request, res: Response) {
   res.writeHead(200, {
     "Content-Type": "text/event-stream",
@@ -21,7 +23,10 @@ export function stream(req: Request, res: Response) {
   clients.add(client);
   console.log("client connected, total:", clients.size);
 
+  const heartbeat = setInterval(() => res.write(": ping\n\n"), HEARTBEAT_DELAY);
+
   res.on("close", () => {
+    clearInterval(heartbeat);
     clients.delete(client);
     console.log("client left, total:", clients.size);
   });
