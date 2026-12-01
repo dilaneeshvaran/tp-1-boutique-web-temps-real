@@ -19,6 +19,21 @@ function isStatus(value: unknown): value is Status {
   return statuses.includes(value as Status);
 }
 
+const DELIVERY_DELAY = 20000;
+
+// auto deliver after 20s
+function scheduleDelivery(id: number) {
+  setTimeout(async () => {
+    const orders = await db.getObject<Order[]>("/orders");
+    const order = orders.find((o) => o.id === id);
+    if (!order || order.status !== "shipped") return;
+
+    order.status = "delivered";
+    await db.push("/orders", orders);
+    console.log(`order ${id} delivered`);
+  }, DELIVERY_DELAY);
+}
+
 ordersRouter.get("/", async (_req, res) => {
   const orders = await db.getObject<Order[]>("/orders");
   res.json(orders);
@@ -45,11 +60,9 @@ ordersRouter.post("/", async (req, res) => {
     !isPositiveInt(productId) ||
     !isPositiveInt(quantity)
   ) {
-    res
-      .status(400)
-      .json({
-        error: "userId, productId and quantity must be positive integers",
-      });
+    res.status(400).json({
+      error: "userId, productId and quantity must be positive integers",
+    });
     return;
   }
 
@@ -131,6 +144,8 @@ ordersRouter.patch("/:id/status", async (req, res) => {
 
   order.status = status;
   await db.push("/orders", orders);
+
+  if (status === "shipped") scheduleDelivery(order.id);
 
   res.json(order);
 });

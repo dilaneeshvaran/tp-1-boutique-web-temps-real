@@ -58,6 +58,8 @@ creates an order, status starts at "preparing". the product stock goes down by "
 
 moves order to next status, one step at a time : "preparing" -> "shipped" -> "delivered", no going back
 
+20s after "shipped", the server puts the order in "delivered" by itself
+
 also used to cancel : "cancelled" only works if order is still "preparing", stock goes back to the product. cancelled orders are kept
 
 - 200 : status updated, returns the order
