@@ -75,7 +75,10 @@ also used to cancel : "cancelled" only works if order is still "preparing", stoc
 
 sse stream of one order, used by tracking page, server only sends the events of this order (order-updated, order-cancelled), the sort is done server side
 
+when order gets "delivered" or "cancelled" the server closes the stream, and the page closes its EventSource so no reconnect
+
 - 200 : stream opened
+- 204 : order already delivered or cancelled, nothing to stream (browser stops reconnecting)
 - 404 : order not found
 
 ### GET /stream
