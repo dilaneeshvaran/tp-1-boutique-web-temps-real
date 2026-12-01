@@ -21,7 +21,8 @@
   },
   "homepage": "https://github.com/dilaneeshvaran/tp-1-boutique-web-temps-real#readme",
   "dependencies": {
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "node-json-db": "2.6.0"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
