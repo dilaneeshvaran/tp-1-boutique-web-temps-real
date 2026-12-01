@@ -71,4 +71,11 @@ also used to cancel : "cancelled" only works if order is still "preparing", stoc
 
 sse stream, stays open and the server pushes events on it
 
+events :
+
+- order-created : new order
+- order-updated : status changed (shipped, delivered, auto delivery too)
+- order-cancelled : order cancelled
+- stock-updated : stock of a product changed (order created or cancelled)
+
 By Dilan EESHVARAN 5IWB
