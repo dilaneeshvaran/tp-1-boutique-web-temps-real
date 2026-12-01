@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "./db";
-import { broadcast, stream } from "./sse";
+import { broadcast, stream, endStream } from "./sse";
 import type { User, Product, Order, Status } from "./types";
 
 export const ordersRouter = Router();
@@ -20,6 +20,10 @@ function isStatus(value: unknown): value is Status {
   return statuses.includes(value as Status);
 }
 
+function isDone(status: Status) {
+  return status === "delivered" || status === "cancelled";
+}
+
 const DELIVERY_DELAY = 20000;
 
 // auto deliver after 20s
@@ -32,6 +36,7 @@ function scheduleDelivery(id: number) {
     order.status = "delivered";
     await db.push("/orders", orders);
     broadcast("order-updated", order, order.id);
+    endStream(order.id);
     console.log(`order ${id} delivered`);
   }, DELIVERY_DELAY);
 }
@@ -64,9 +69,14 @@ ordersRouter.get("/:id", async (req, res) => {
 ordersRouter.get("/:id/stream", async (req, res) => {
   const id = Number(req.params.id);
   const orders = await db.getObject<Order[]>("/orders");
+  const order = orders.find((o) => o.id === id);
 
-  if (!orders.find((o) => o.id === id)) {
+  if (!order) {
     res.status(404).json({ error: "order not found" });
+    return;
+  }
+  if (isDone(order.status)) {
+    res.status(204).end();
     return;
   }
   stream(req, res);
@@ -169,6 +179,7 @@ ordersRouter.patch("/:id/status", async (req, res) => {
   order.status = status;
   await db.push("/orders", orders);
   broadcast(cancel ? "order-cancelled" : "order-updated", order, order.id);
+  if (isDone(order.status)) endStream(order.id);
 
   if (status === "shipped") scheduleDelivery(order.id);
 

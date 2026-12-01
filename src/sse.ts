@@ -36,3 +36,9 @@ export function broadcast(event: string, data: unknown, orderId?: number) {
     client.res.write(msg);
   }
 }
+
+export function endStream(orderId: number) {
+  for (const client of clients) {
+    if (client.orderId === orderId) client.res.end();
+  }
+}

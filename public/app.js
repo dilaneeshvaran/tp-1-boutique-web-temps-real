@@ -19,7 +19,12 @@ if (!id) {
   const source = new EventSource(`/orders/${id}/stream`);
 
   function onOrder(e) {
-    render(JSON.parse(e.data));
+    const order = JSON.parse(e.data);
+    render(order);
+    // order is done, no ned to reconnect
+    if (order.status === "delivered" || order.status === "cancelled") {
+      source.close();
+    }
   }
 
   source.addEventListener("order-updated", onOrder);
