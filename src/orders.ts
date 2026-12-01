@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { db } from "./db";
+import { broadcast } from "./sse";
 import type { User, Product, Order, Status } from "./types";
 
 export const ordersRouter = Router();
@@ -30,6 +31,7 @@ function scheduleDelivery(id: number) {
 
     order.status = "delivered";
     await db.push("/orders", orders);
+    broadcast("order-updated", order);
     console.log(`order ${id} delivered`);
   }, DELIVERY_DELAY);
 }
@@ -86,6 +88,7 @@ ordersRouter.post("/", async (req, res) => {
 
   product.stock -= quantity;
   await db.push("/products", products);
+  broadcast("stock-updated", product);
 
   const orders = await db.getObject<Order[]>("/orders");
   const order: Order = {
@@ -98,6 +101,7 @@ ordersRouter.post("/", async (req, res) => {
   };
   orders.push(order);
   await db.push("/orders", orders);
+  broadcast("order-created", order);
 
   res.status(201).json(order);
 });
@@ -139,11 +143,13 @@ ordersRouter.patch("/:id/status", async (req, res) => {
     if (product) {
       product.stock += order.quantity;
       await db.push("/products", products);
+      broadcast("stock-updated", product);
     }
   }
 
   order.status = status;
   await db.push("/orders", orders);
+  broadcast(cancel ? "order-cancelled" : "order-updated", order);
 
   if (status === "shipped") scheduleDelivery(order.id);
 
