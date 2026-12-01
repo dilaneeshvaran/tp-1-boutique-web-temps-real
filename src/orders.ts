@@ -36,6 +36,14 @@ function scheduleDelivery(id: number) {
   }, DELIVERY_DELAY);
 }
 
+// fix timers are lost on restart so restart them for shipped orders
+export async function resumeDeliveries() {
+  const orders = await db.getObject<Order[]>("/orders");
+  for (const o of orders) {
+    if (o.status === "shipped") scheduleDelivery(o.id);
+  }
+}
+
 ordersRouter.get("/", async (_req, res) => {
   const orders = await db.getObject<Order[]>("/orders");
   res.json(orders);

@@ -1,7 +1,7 @@
 import express from "express";
 import { db, initDb } from "./db";
 import { stream } from "./sse";
-import { ordersRouter } from "./orders";
+import { ordersRouter, resumeDeliveries } from "./orders";
 import type { User, Product } from "./types";
 
 const app = express();
@@ -24,7 +24,8 @@ app.get("/products", async (_req, res) => {
 
 app.use("/orders", ordersRouter);
 
-initDb().then(() => {
+initDb().then(async () => {
+  await resumeDeliveries();
   app.listen(PORT, () => {
     console.log(`server running on http://localhost:${PORT}`);
   });
