@@ -54,4 +54,17 @@ creates an order, status starts at "preparing". the product stock goes down by "
 - 404 : user or product not found
 - 409 : not enough stock
 
+### PATCH /orders/:id/status
+
+moves order to next status, one step at a time : "preparing" -> "shipped" -> "delivered", no going back
+
+- 200 : status updated, returns the order
+- 400 : status is missing or not valid
+- 404 : order not found
+- 409 : not the next status (skip or going back)
+
+### GET /stream
+
+sse stream, stays open and the server pushes events on it
+
 By Dilan EESHVARAN 5IWB
