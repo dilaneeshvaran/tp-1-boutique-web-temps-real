@@ -24,6 +24,10 @@ npm run dev
 
 the json db is created in data/db.json with seed data.
 
+## tracking page
+
+open http://localhost:3000/?id=1 to follow order 1, the status updates live (auto delivery too)
+
 ## API documentation
 
 ### GET /users
@@ -66,6 +70,13 @@ also used to cancel : "cancelled" only works if order is still "preparing", stoc
 - 400 : status is missing or not valid
 - 404 : order not found
 - 409 : not the next status (skip or going back) or cant cancel cause already shipped/delivered
+
+### GET /orders/:id/stream
+
+sse stream of one order, used by tracking page, server only sends the events of this order (order-updated, order-cancelled), the sort is done server side
+
+- 200 : stream opened
+- 404 : order not found
 
 ### GET /stream
 
