@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "./db";
-import { broadcast } from "./sse";
+import { broadcast, stream } from "./sse";
 import type { User, Product, Order, Status } from "./types";
 
 export const ordersRouter = Router();
@@ -31,7 +31,7 @@ function scheduleDelivery(id: number) {
 
     order.status = "delivered";
     await db.push("/orders", orders);
-    broadcast("order-updated", order);
+    broadcast("order-updated", order, order.id);
     console.log(`order ${id} delivered`);
   }, DELIVERY_DELAY);
 }
@@ -59,6 +59,17 @@ ordersRouter.get("/:id", async (req, res) => {
     return;
   }
   res.json(order);
+});
+
+ordersRouter.get("/:id/stream", async (req, res) => {
+  const id = Number(req.params.id);
+  const orders = await db.getObject<Order[]>("/orders");
+
+  if (!orders.find((o) => o.id === id)) {
+    res.status(404).json({ error: "order not found" });
+    return;
+  }
+  stream(req, res);
 });
 
 ordersRouter.post("/", async (req, res) => {
@@ -109,7 +120,7 @@ ordersRouter.post("/", async (req, res) => {
   };
   orders.push(order);
   await db.push("/orders", orders);
-  broadcast("order-created", order);
+  broadcast("order-created", order, order.id);
 
   res.status(201).json(order);
 });
@@ -157,7 +168,7 @@ ordersRouter.patch("/:id/status", async (req, res) => {
 
   order.status = status;
   await db.push("/orders", orders);
-  broadcast(cancel ? "order-cancelled" : "order-updated", order);
+  broadcast(cancel ? "order-cancelled" : "order-updated", order, order.id);
 
   if (status === "shipped") scheduleDelivery(order.id);
 

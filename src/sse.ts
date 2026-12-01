@@ -1,8 +1,11 @@
 import type { Request, Response } from "express";
 
-const clients = new Set<Response>();
+// orderId set = tracking page of one order, no orderId = gets everything
+type Client = { res: Response; orderId?: number };
 
-export function stream(_req: Request, res: Response) {
+const clients = new Set<Client>();
+
+export function stream(req: Request, res: Response) {
   res.writeHead(200, {
     "Content-Type": "text/event-stream",
     "Cache-Control": "no-cache",
@@ -10,17 +13,24 @@ export function stream(_req: Request, res: Response) {
   });
   res.flushHeaders();
 
-  clients.add(res);
+  const orderId = req.params.id ? Number(req.params.id) : undefined;
+  const client: Client = { res, orderId };
+
+  clients.add(client);
   console.log("client connected, total:", clients.size);
 
   res.on("close", () => {
-    clients.delete(res);
+    clients.delete(client);
     console.log("client left, total:", clients.size);
   });
 }
 
 let id = 0;
-export function broadcast(event: string, data: unknown) {
+export function broadcast(event: string, data: unknown, orderId?: number) {
   const msg = `id: ${++id}\nevent: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
-  for (const res of clients) res.write(msg);
+  for (const client of clients) {
+    // sort here
+    if (client.orderId && client.orderId !== orderId) continue;
+    client.res.write(msg);
+  }
 }

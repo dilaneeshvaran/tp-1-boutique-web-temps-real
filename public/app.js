@@ -15,11 +15,11 @@ if (!id) {
       else render(order);
     });
 
-  const source = new EventSource("/stream");
+  // server only sends events of this order
+  const source = new EventSource(`/orders/${id}/stream`);
 
   function onOrder(e) {
-    const order = JSON.parse(e.data);
-    if (order.id === id) render(order);
+    render(JSON.parse(e.data));
   }
 
   source.addEventListener("order-updated", onOrder);
