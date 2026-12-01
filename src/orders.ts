@@ -109,11 +109,24 @@ ordersRouter.patch("/:id/status", async (req, res) => {
     return;
   }
 
-  if (nextStatus[order.status] !== status) {
+  // cancel only if still preparing
+  const cancel = status === "cancelled" && order.status === "preparing";
+
+  if (nextStatus[order.status] !== status && !cancel) {
     res
       .status(409)
       .json({ error: `can't go from ${order.status} to ${status}` });
     return;
+  }
+
+  if (cancel) {
+    // give stock back
+    const products = await db.getObject<Product[]>("/products");
+    const product = products.find((p) => p.id === order.productId);
+    if (product) {
+      product.stock += order.quantity;
+      await db.push("/products", products);
+    }
   }
 
   order.status = status;

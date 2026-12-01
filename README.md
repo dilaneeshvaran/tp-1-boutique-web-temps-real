@@ -58,10 +58,12 @@ creates an order, status starts at "preparing". the product stock goes down by "
 
 moves order to next status, one step at a time : "preparing" -> "shipped" -> "delivered", no going back
 
+also used to cancel : "cancelled" only works if order is still "preparing", stock goes back to the product. cancelled orders are kept
+
 - 200 : status updated, returns the order
 - 400 : status is missing or not valid
 - 404 : order not found
-- 409 : not the next status (skip or going back)
+- 409 : not the next status (skip or going back) or cant cancel cause already shipped/delivered
 
 ### GET /stream
 
